@@ -20,12 +20,17 @@ mongoose.connect(config.MONGODB_URI, { family: 4 })
   })
 
 app.use(express.json())
+
 app.use(middleware.requestLogger)
 app.use(middleware.tokenExtractor)
 
-app.use('/api/blogs', middleware.tokenExtractor, blogsRouter)
+app.use('/api/blogs', blogsRouter)
 app.use('/api/users', usersRouter)
 app.use('/api/login', loginRouter)
+
+if (process.env.NODE_ENV === 'test') {
+  app.use('/api/testing', require('./controllers/testing'))
+}
 
 app.use(middleware.unknownEndpoint)
 app.use(middleware.errorHandler)

@@ -124,3 +124,59 @@ test('5.16 submits all fields', async () => {
   })
 })
 
+test('5.27 guest', () => {
+  setup()
+
+  for (const text of [
+    blog.title,
+    blog.author,
+    blog.url,
+    'Likes: 4',
+    'Added by Anna'
+  ]) {
+    expect(
+      screen.getByText(text)
+    ).toBeVisible()
+  }
+
+  expect(
+    screen.queryAllByRole('button')
+  ).toHaveLength(0)
+})
+
+test('5.27 other user', () => {
+  setup({
+    user: {
+      username: 'bob'
+    }
+  })
+
+  expect(
+    screen.getByRole('button', {
+      name: 'Like'
+    })
+  ).toBeVisible()
+
+  expect(
+    screen.getAllByRole('button')
+  ).toHaveLength(1)
+})
+
+test('5.27 owner', () => {
+  setup({
+    user: owner
+  })
+
+  expect(
+    screen.getByRole('button', {
+      name: 'Like'
+    })
+  ).toBeVisible()
+
+  expect(
+    screen.getByRole('button', {
+      name: 'Remove'
+    })
+  ).toBeVisible()
+})
+

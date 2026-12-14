@@ -22,17 +22,24 @@ const titles = page =>
   page.locator('article h2')
 
 async function showLogin(page) {
+  await page
+    .getByRole('link', {
+      name: 'Log in'
+    })
+    .click()
+
   await expect(
     page.getByLabel('Username')
   ).toBeVisible()
 }
 
 async function openBlog(page, title) {
-  const row = page
-    .getByRole('article')
-    .filter({ hasText: title })
-
-  await button(row, 'View').click()
+  await page
+    .getByRole('link', {
+      name: title,
+      exact: true
+    })
+    .click()
 
   await expect(
     page.getByText('Added by Anna')

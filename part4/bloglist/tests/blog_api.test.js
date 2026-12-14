@@ -34,11 +34,36 @@ beforeEach(async () => {
 })
 
 describe('when there is initially some blogs saved', () => {
-  test('blogs are returned as json', async () => {
-    await api
+  test('all blogs are returned as json', async () => {
+    const response = await api
       .get('/api/blogs')
       .expect(200)
       .expect('Content-Type', /application\/json/)
+    assert.strictEqual(response.body.length, helper.initialBlogs.length)
+  })
+
+  test('each blog has an id instead of _id', async () => {
+    const { body } = await api.get('/api/blogs').expect(200)
+    assert.ok(body.length > 0)
+    for (const blog of body) {
+      assert.ok(blog.id)
+      assert.strictEqual(blog._id, undefined)
+    }
+  })
+
+  test('updating likes saves the new value and preserves the creator', async () => {
+    const [blog] = await helper.blogsInDb()
+    const likes = blog.likes + 1
+    const response = await api
+      .put(`/api/blogs/${blog.id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ likes })
+      .expect(200)
+
+    assert.strictEqual(response.body.likes, likes)
+    assert.strictEqual(response.body.user.username, user.username)
+    const saved = await Blog.findById(blog.id)
+    assert.strictEqual(saved.likes, likes)
   })
 
   describe('addition of a new blog', () => {
@@ -60,6 +85,33 @@ describe('when there is initially some blogs saved', () => {
       const blogsAtEnd = await helper.blogsInDb()
       assert.strictEqual(blogsAtEnd.length, helper.initialBlogs.length + 1)
     })
+
+    test('likes defaults to zero when omitted', async () => {
+      const response = await api
+        .post('/api/blogs')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ title: 'No likes yet', url: 'https://example.com/blog' })
+        .expect(201)
+
+      assert.strictEqual(response.body.likes, 0)
+      const saved = await Blog.findById(response.body.id)
+      assert.strictEqual(saved.likes, 0)
+    })
+
+    for (const field of ['title', 'url']) {
+      test(`missing ${field} returns 400 and saves nothing`, async () => {
+        const blog = { title: 'Example', url: 'https://example.com/blog' }
+        delete blog[field]
+        await api
+          .post('/api/blogs')
+          .set('Authorization', `Bearer ${token}`)
+          .send(blog)
+          .expect(400)
+
+        const blogs = await helper.blogsInDb()
+        assert.strictEqual(blogs.length, helper.initialBlogs.length)
+      })
+    }
 
     test('fails with status 401 if token is not provided', async () => {
       const newBlog = {

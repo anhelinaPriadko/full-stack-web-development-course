@@ -14,6 +14,14 @@ const App = () => {
   const [notificationMessage, setNotificationMessage] = useState(null)
   const [notificationType, setNotificationType] = useState('success')
 
+  const notify = (message, type = 'success') => {
+    setNotificationMessage(message)
+    setNotificationType(type)
+    setTimeout(() => {
+      setNotificationMessage(null)
+    }, 5000)
+  }
+
   useEffect(() => {
     personService
       .getAll()
@@ -22,16 +30,18 @@ const App = () => {
       })
       .catch(error => {
         console.error('Failed to fetch persons from server:', error)
-        notify('Failed to connect to the server. Is json-server running?', 'error')
+        notify('Failed to connect to the phonebook server.', 'error')
       })
   }, [])
 
-  const notify = (message, type = 'success') => {
-    setNotificationMessage(message)
-    setNotificationType(type)
-    setTimeout(() => {
-      setNotificationMessage(null)
-    }, 5000)
+  const handlePersonError = (error, person) => {
+    if (error.response?.status === 404) {
+      notify(`Information of ${person.name} has already been removed from server`, 'error')
+      setPersons(current => current.filter(p => p.id !== person.id))
+      return
+    }
+
+    notify(error.response?.data?.error || 'Could not save changes. Please try again.', 'error')
   }
 
   const addPerson = (event) => {
@@ -51,11 +61,7 @@ const App = () => {
             setNewNumber('')
             notify(`Updated ${returnedPerson.name}'s phone number`)
           })
-          .catch(error => {
-            console.error('Failed to update person:', error)
-            notify(`Information of ${existingPerson.name} has already been removed from server`, 'error')
-            setPersons(persons.filter(p => p.id !== existingPerson.id))
-          })
+          .catch(error => handlePersonError(error, existingPerson))
       }
       return
     }
@@ -75,7 +81,7 @@ const App = () => {
       })
       .catch(error => {
         console.error('Validation failed:', error)
-        notify(error.response.data.error, 'error')
+        notify(error.response?.data?.error || 'Could not add the contact. Please try again.', 'error')
       })
   }
 
@@ -87,11 +93,7 @@ const App = () => {
           setPersons(persons.filter(person => person.id !== id))
           notify(`Deleted ${name}`)
         })
-        .catch(error => {
-          console.error('Failed to delete person:', error)
-          notify(`Information of ${name} has already been removed from server`, 'error')
-          setPersons(persons.filter(person => person.id !== id))
-        })
+        .catch(error => handlePersonError(error, { id, name }))
     }
   }
 

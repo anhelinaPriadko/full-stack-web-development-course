@@ -16,10 +16,10 @@ morgan.token('body', (req) => {
 })
 app.use(morgan(':method :url :status :res[content-length] - :response-time ms :body'))
 
-app.get('/api/persons', (request, response) => {
-  Person.find({}).then(persons => {
-    response.json(persons)
-  })
+app.get('/api/persons', (request, response, next) => {
+  Person.find({})
+    .then(persons => response.json(persons))
+    .catch(next)
 })
 
 app.get('/info', (request, response, next) => {
@@ -67,7 +67,7 @@ app.post('/api/persons', (request, response, next) => {
       if (existingPerson) {
         const updatedData = { number: body.number }
 
-        return Person.findByIdAndUpdate(existingPerson._id, updatedData, { new: true, runValidators: true, context: 'query' })
+        return Person.findByIdAndUpdate(existingPerson._id, updatedData, { returnDocument: 'after', runValidators: true, context: 'query' })
           .then(updatedPerson => {
             response.json(updatedPerson)
           })
@@ -91,7 +91,7 @@ app.put('/api/persons/:id', (request, response, next) => {
   Person.findByIdAndUpdate(
     request.params.id,
     { name, number },
-    { new: true, runValidators: true, context: 'query' }
+    { returnDocument: 'after', runValidators: true, context: 'query' }
   )
     .then(updatedPerson => {
       if (updatedPerson) {

@@ -47,7 +47,7 @@ const App = () => {
   const [bad, setBad] = useState(0)
 
   const total = good + neutral + bad
-  const average = total === 0 ? 0 : (good * 1 + neutral * 0 + bad * -1) / total
+  const average = total === 0 ? 0 : (good - bad) / total
   const positive = total === 0 ? 0 : (good / total) * 100
 
   return (
